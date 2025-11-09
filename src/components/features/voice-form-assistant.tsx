@@ -8,7 +8,6 @@ import { format } from "date-fns";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import {
   Form,
   FormControl,
@@ -71,7 +70,7 @@ export function VoiceFormAssistant() {
     },
   });
 
-  const handleListen = async (fieldName: FieldName, fieldLabel: string) => {
+  const handleListenAndFill = async (fieldName: FieldName, fieldLabel: string) => {
     setIsProcessing(fieldName);
     
     const mockDataKey = fieldName === 'dob' ? 'dob-string' : fieldName;
@@ -118,13 +117,13 @@ export function VoiceFormAssistant() {
       setIsProcessing(null);
     }
   };
-
+  
   const startAutoFill = async () => {
     setIsAutoFilling(true);
     await playAudio("This page demonstrates the voice assistant. I will now demonstrate how it can fill the form for you.", { immediate: true });
     
     for (const field of formFields) {
-        await handleListen(field.name, field.label);
+        await handleListenAndFill(field.name, field.label);
     }
     
     await playAudio("All fields are filled. Do you want to submit the form?", { immediate: true });
@@ -132,7 +131,7 @@ export function VoiceFormAssistant() {
     await playAudio("Do you want to move to the next page?", { immediate: true });
     setIsAutoFilling(false);
   };
-  
+
   useEffect(() => {
     // A short delay to ensure the component is fully rendered and ready
     const timer = setTimeout(() => {
@@ -176,7 +175,7 @@ export function VoiceFormAssistant() {
                       type="button"
                       variant="outline"
                       size="icon"
-                      onClick={() => handleListen("name", "Name")}
+                      onClick={() => handleListenAndFill("name", "Name")}
                       disabled={isAutoFilling || !!isProcessing}
                       aria-label="Fill name with voice"
                     >
@@ -233,7 +232,7 @@ export function VoiceFormAssistant() {
                       type="button"
                       variant="outline"
                       size="icon"
-                      onClick={() => handleListen("dob", "Date of Birth")}
+                      onClick={() => handleListenAndFill("dob", "Date of Birth")}
                       disabled={isAutoFilling || !!isProcessing}
                       aria-label="Fill date of birth with voice"
                     >
@@ -266,7 +265,7 @@ export function VoiceFormAssistant() {
                       type="button"
                       variant="outline"
                       size="icon"
-                      onClick={() => handleListen("email", "Email")}
+                      onClick={() => handleListenAndFill("email", "Email")}
                       disabled={isAutoFilling || !!isProcessing}
                       aria-label="Fill email with voice"
                     >
@@ -297,7 +296,7 @@ export function VoiceFormAssistant() {
                       type="button"
                       variant="outline"
                       size="icon"
-                      onClick={() => handleListen("idCard", "ID Card")}
+                      onClick={() => handleListenAndFill("idCard", "ID Card")}
                       disabled={isAutoFilling || !!isProcessing}
                       aria-label="Upload ID Card with voice"
                     >
@@ -326,3 +325,5 @@ export function VoiceFormAssistant() {
       </div>
   );
 }
+
+    
