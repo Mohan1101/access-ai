@@ -12,7 +12,7 @@ export function StartScreen({ onNext }: StartScreenProps) {
   const { playAudio } = useTextToSpeech();
 
   useEffect(() => {
-    playAudio("Do you want to start the tour?");
+    playAudio("Welcome to AccessAI. This tour will walk you through several conceptual features demonstrating how AI can make the web a more inclusive place for everyone. Do you want to start the tour?");
   }, [playAudio]);
 
   return (

@@ -21,12 +21,13 @@ export function ContentSimplifier() {
   const { playAudio, isPlaying } = useTextToSpeech();
 
   useEffect(() => {
-    playAudio("Do you want me to read the text?");
+    playAudio("This page demonstrates content simplification. Do you want me to read the original text?", { immediate: true });
   }, [playAudio]);
 
   const handleSimplify = async () => {
     if (simplified) {
       setSimplified(null);
+      playAudio("The content has been reverted to the original version.", { immediate: true });
       return;
     }
 
@@ -34,7 +35,11 @@ export function ContentSimplifier() {
     try {
       const result = await simplifyContent({ content: originalContent });
       setSimplified(result);
-      playAudio("The content has been simplified. Do you want to move to the next page?");
+      await playAudio("The content has been simplified. I will now read the summary.", { immediate: true });
+      await new Promise(resolve => setTimeout(resolve, 2000));
+      await playAudio(result.summary, { immediate: true });
+      await new Promise(resolve => setTimeout(resolve, 3000));
+      await playAudio("Do you want to move to the next page?", { immediate: true });
     } catch (error) {
       console.error("AI Error:", error);
       toast({
@@ -48,11 +53,8 @@ export function ContentSimplifier() {
   };
 
   const handleReadContent = () => {
-    if (simplified) {
-      playAudio(simplified.simplifiedContent);
-    } else {
-      playAudio(originalContent);
-    }
+    const contentToRead = simplified ? `${simplified.summary}. ${simplified.simplifiedContent}` : originalContent;
+    playAudio(contentToRead, { immediate: true });
   };
 
   return (

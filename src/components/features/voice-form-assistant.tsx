@@ -46,6 +46,8 @@ const formSchema = z.object({
 
 type FormData = z.infer<typeof formSchema>;
 
+type FieldName = keyof FormData;
+
 const mockVoiceInputs: Record<keyof Omit<FormData, 'dob'> | 'dob-string', { phrase: string, narration: string }> = {
     name: { phrase: "My name is Alex Doe", narration: "What is your name?" },
     'dob-string': { phrase: "I was born on July 4th, 1990", narration: "What is your date of birth?" },
@@ -53,12 +55,19 @@ const mockVoiceInputs: Record<keyof Omit<FormData, 'dob'> | 'dob-string', { phra
     feedback: { phrase: "This accessibility feature is really cool and would be a great help!", narration: "Please provide your feedback." },
 };
 
+const formFields: { name: FieldName, label: string }[] = [
+    { name: "name", label: "Name" },
+    { name: "dob", label: "Date of Birth" },
+    { name: "email", label: "Email" },
+    { name: "feedback", label: "Feedback" },
+];
 
 export function VoiceFormAssistant() {
   const [isProcessing, setIsProcessing] = useState<string | null>(null);
+  const [isAutoFilling, setIsAutoFilling] = useState(false);
   const { toast } = useToast();
   const { playAudio } = useTextToSpeech();
-  const fieldsFilled = useRef(new Set<keyof FormData>());
+  const fieldsFilled = useRef(new Set<FieldName>());
 
   const form = useForm<FormData>({
     resolver: zodResolver(formSchema),
@@ -69,17 +78,16 @@ export function VoiceFormAssistant() {
     },
   });
 
-  const handleListen = async (fieldName: keyof FormData, fieldLabel: string) => {
+  const handleListen = async (fieldName: FieldName, fieldLabel: string) => {
     setIsProcessing(fieldName);
     
     const mockDataKey = fieldName === 'dob' ? 'dob-string' : fieldName;
     const mockData = mockVoiceInputs[mockDataKey as keyof typeof mockVoiceInputs];
 
-    // Play narration and wait
-    await playAudio(mockData.narration);
+    await playAudio(mockData.narration, { immediate: true });
     
-    // Short delay to simulate processing after narration
-    await new Promise(resolve => setTimeout(resolve, 500));
+    // Wait for narration to finish before "listening"
+    await new Promise(resolve => setTimeout(resolve, 2000)); 
 
     try {
       const result = await voiceToTextFormAssistant({
@@ -97,14 +105,12 @@ export function VoiceFormAssistant() {
           title: "Heard You!",
           description: result.confirmationPrompt,
       });
+
+      await playAudio(result.confirmationPrompt, { immediate: true });
+      // Wait for confirmation to finish
+      await new Promise(resolve => setTimeout(resolve, 2000));
       
       fieldsFilled.current.add(fieldName);
-      // Check if all required fields are filled
-      const requiredFields: (keyof FormData)[] = ['name', 'dob', 'email'];
-      if(requiredFields.every(field => fieldsFilled.current.has(field))) {
-        playAudio("All fields are filled. Do you want to move to the next page?");
-      }
-
 
     } catch (error) {
       console.error("AI Error:", error);
@@ -118,12 +124,30 @@ export function VoiceFormAssistant() {
     }
   };
 
+  const startAutoFill = async () => {
+    setIsAutoFilling(true);
+    for (const field of formFields) {
+        await handleListen(field.name, field.label);
+    }
+    await playAudio("All fields are filled. Do you want to move to the next page?", { immediate: true });
+    setIsAutoFilling(false);
+  };
+  
+  useEffect(() => {
+    const autoFill = async () => {
+        await playAudio("Do you want me to help you fill this form?", { immediate: true });
+        await new Promise(resolve => setTimeout(resolve, 2500)); // Wait for user to "react"
+        startAutoFill();
+    }
+    autoFill();
+  }, []);
+
   return (
     <TooltipProvider>
       <div className="space-y-6">
         <div className="flex items-center justify-center space-x-2 text-sm text-muted-foreground">
           <Info className="h-4 w-4"/>
-          <p>Click the microphone icon to simulate filling the field with your voice.</p>
+          <p>The assistant will now autofill the form to demonstrate its capabilities.</p>
         </div>
         <Form {...form}>
           <form className="space-y-4">
@@ -142,7 +166,7 @@ export function VoiceFormAssistant() {
                       variant="outline"
                       size="icon"
                       onClick={() => handleListen("name", "Name")}
-                      disabled={!!isProcessing}
+                      disabled={isAutoFilling || !!isProcessing}
                       aria-label="Fill name with voice"
                     >
                       {isProcessing === "name" ? (
@@ -199,7 +223,7 @@ export function VoiceFormAssistant() {
                       variant="outline"
                       size="icon"
                       onClick={() => handleListen("dob", "Date of Birth")}
-                      disabled={!!isProcessing}
+                      disabled={isAutoFilling || !!isProcessing}
                       aria-label="Fill date of birth with voice"
                     >
                       {isProcessing === "dob" ? (
@@ -232,7 +256,7 @@ export function VoiceFormAssistant() {
                       variant="outline"
                       size="icon"
                       onClick={() => handleListen("email", "Email")}
-                      disabled={!!isProcessing}
+                      disabled={isAutoFilling || !!isProcessing}
                       aria-label="Fill email with voice"
                     >
                       {isProcessing === "email" ? (
@@ -264,7 +288,7 @@ export function VoiceFormAssistant() {
                       variant="outline"
                       size="icon"
                       onClick={() => handleListen("feedback", "Feedback")}
-                      disabled={!!isProcessing}
+                      disabled={isAutoFilling || !!isProcessing}
                       aria-label="Fill feedback with voice"
                     >
                       {isProcessing === "feedback" ? (

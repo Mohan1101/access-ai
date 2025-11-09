@@ -3,113 +3,106 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
 import { textToSpeech } from '@/ai/flows/text-to-speech';
 
-// Debounce and queuing state
-let isFetching = false;
+interface AudioOptions {
+  immediate?: boolean;
+}
+
+// Global state for audio queue and processing
 const audioQueue: string[] = [];
-let debounceTimeout: NodeJS.Timeout | null = null;
+let isProcessing = false;
+let currentAudio: HTMLAudioElement | null = null;
+let audioSubscribers: React.Dispatch<React.SetStateAction<boolean>>[] = [];
+
+function notifySubscribers(isPlaying: boolean) {
+  audioSubscribers.forEach(setter => setter(isPlaying));
+}
+
+async function processQueue() {
+  if (isProcessing || audioQueue.length === 0) {
+    return;
+  }
+
+  isProcessing = true;
+  const text = audioQueue.shift();
+
+  if (!text) {
+    isProcessing = false;
+    return;
+  }
+
+  notifySubscribers(true);
+
+  try {
+    const response = await textToSpeech(text);
+    if (response.media) {
+      const audio = new Audio(response.media);
+      currentAudio = audio;
+
+      const onEnd = () => {
+        currentAudio = null;
+        notifySubscribers(false);
+        isProcessing = false;
+        processQueue(); // Process next item
+      };
+
+      audio.addEventListener('ended', onEnd, { once: true });
+      audio.addEventListener('error', (e) => {
+        console.error('Audio playback error:', e);
+        onEnd(); // Treat error as end of playback
+      }, { once: true });
+
+      await audio.play();
+    } else {
+      console.error('No audio media received.');
+      notifySubscribers(false);
+      isProcessing = false;
+      processQueue(); // Process next item
+    }
+  } catch (e) {
+    console.error('TTS Error:', e);
+    notifySubscribers(false);
+    isProcessing = false;
+    processQueue(); // Process next item
+  }
+}
 
 export function useTextToSpeech() {
-  const [isPlaying, setIsPlaying] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const [isPlaying, setIsPlaying] = useState(isProcessing);
+  const [error, setError] = useState<string | null>(null); // Kept for potential future use
 
-  const processQueue = useCallback(async () => {
-    if (isFetching || audioQueue.length === 0) {
-      return;
-    }
+  useEffect(() => {
+    audioSubscribers.push(setIsPlaying);
+    return () => {
+      audioSubscribers = audioSubscribers.filter(setter => setter !== setIsPlaying);
+    };
+  }, []);
 
-    isFetching = true;
-    const text = audioQueue.shift(); // Get the next item from the queue
-
-    if (!text) {
-      isFetching = false;
-      return;
-    }
-    
-    setIsPlaying(true);
-    setError(null);
-
-    try {
-      const response = await textToSpeech(text);
-      if (response.media) {
-        const audio = new Audio(response.media);
-        audioRef.current = audio;
-        
-        const endListener = () => {
-          setIsPlaying(false);
-          audioRef.current = null;
-          isFetching = false;
-          processQueue(); // Process next in queue
-        };
-        audio.addEventListener('ended', endListener, { once: true });
-
-        const errorListener = (e: ErrorEvent) => {
-          console.error('Audio playback error:', e);
-          setError('Failed to play audio.');
-          setIsPlaying(false);
-          audioRef.current = null;
-          isFetching = false;
-          processQueue(); // Process next in queue
-        };
-        audio.addEventListener('error', errorListener, { once: true });
-        
-        await audio.play();
-
-      } else {
-        setError('No audio media received.');
-        setIsPlaying(false);
-        isFetching = false;
-        processQueue(); // Process next in queue
+  const playAudio = useCallback((text: string, options: AudioOptions = {}) => {
+    if (options.immediate) {
+      // Stop any currently playing audio and clear the queue
+      if (currentAudio) {
+        currentAudio.pause();
+        currentAudio.currentTime = 0;
+        currentAudio = null;
       }
-    } catch (e) {
-      console.error('TTS Error:', e);
-      setError('Failed to generate audio.');
-      setIsPlaying(false);
-      isFetching = false;
-      processQueue(); // Process next in queue
+      audioQueue.length = 0;
+      isProcessing = false; 
+      notifySubscribers(false);
+    }
+
+    audioQueue.push(text);
+    // Start processing if not already
+    if (!isProcessing) {
+      processQueue();
     }
   }, []);
 
-  const playAudio = useCallback((text: string) => {
-    // Stop any currently playing audio immediately
-    if (audioRef.current) {
-        audioRef.current.pause();
-        audioRef.current.currentTime = 0;
-        audioRef.current = null;
-        setIsPlaying(false);
-    }
-    
-    // Clear queue and pending timeouts to play the new audio immediately
-    audioQueue.length = 0;
-    if (debounceTimeout) {
-        clearTimeout(debounceTimeout);
-        debounceTimeout = null;
-    }
-    
-    audioQueue.push(text);
-    isFetching = false; // Reset fetching state
-    
-    // Start processing the queue with a small delay to prevent spamming
-    debounceTimeout = setTimeout(() => {
-        processQueue();
-    }, 150);
-
-  }, [processQueue]);
-
-  // Cleanup effect
   useEffect(() => {
+    // Cleanup on unmount
     return () => {
-        if (audioRef.current) {
-            audioRef.current.pause();
-            audioRef.current = null;
-        }
-        // Clear queue and timeout on unmount
-        audioQueue.length = 0;
-        if(debounceTimeout) {
-            clearTimeout(debounceTimeout);
-        }
-        isFetching = false;
-    }
+      // Optional: decide if unmounting should stop all audio.
+      // For this app, we let it continue across component changes.
+    };
   }, []);
 
   return { isPlaying, error, playAudio };

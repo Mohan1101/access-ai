@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -22,13 +22,17 @@ export function PageOptimizer() {
   const [isOptimized, setIsOptimized] = useState(false);
   const { playAudio } = useTextToSpeech();
 
+  useEffect(() => {
+    playAudio("This page demonstrates automatic visual optimization for legibility.", { immediate: true });
+  }, [playAudio]);
+
   const handleOptimize = () => {
     const newOptimizedState = !isOptimized;
     setIsOptimized(newOptimizedState);
     if(newOptimizedState) {
-        playAudio("The page has been optimized for better legibility. Do you want to move to the next page?");
+        playAudio("The page has been optimized for better legibility. Do you want to move to the next page?", { immediate: true });
     } else {
-        playAudio("The page has been reverted to its original state.");
+        playAudio("The page has been reverted to its original state.", { immediate: true });
     }
   }
 
