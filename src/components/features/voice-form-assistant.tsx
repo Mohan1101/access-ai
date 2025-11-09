@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Bot, CalendarIcon, Mail, User, FileText, Volume2 } from "lucide-react";
@@ -31,11 +31,14 @@ export function VoiceFormAssistant() {
   const [formData, setFormData] = useState<FormData>({});
   const { playAudio } = useTextToSpeech();
 
+  useEffect(() => {
+    playAudio("This page demonstrates the voice assistant. Click the speaker icon next to each field to see it in action.", { immediate: true });
+  }, [playAudio]);
+
+
   const handlePlayAndFill = (step: DemoStep) => {
-    // Immediately fill the form field
-    setFormData(prev => ({ ...prev, [step.field]: step.answer }));
-    // Play the audio without blocking the UI
     playAudio(step.question, { immediate: true });
+    setFormData(prev => ({ ...prev, [step.field]: step.answer }));
   };
 
   const allFieldsFilled = Object.keys(formData).length === demoSequence.length;

@@ -68,6 +68,10 @@ export function useTextToSpeech() {
     return () => {
       isMounted.current = false;
       subscribers.delete(callback);
+      // When the component unmounts, cancel any speech that is happening.
+      if (window.speechSynthesis.speaking) {
+        window.speechSynthesis.cancel();
+      }
     };
   }, []);
 
