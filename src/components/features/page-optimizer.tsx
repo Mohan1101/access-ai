@@ -27,6 +27,8 @@ export function PageOptimizer() {
     setIsOptimized(newOptimizedState);
     if(newOptimizedState) {
         playAudio("The page has been optimized for better legibility. Do you want to move to the next page?");
+    } else {
+        playAudio("The page has been reverted to its original state.");
     }
   }
 

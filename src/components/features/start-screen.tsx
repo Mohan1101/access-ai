@@ -13,7 +13,7 @@ export function StartScreen({ onNext }: StartScreenProps) {
 
   useEffect(() => {
     playAudio("Do you want to start the tour?");
-  }, []);
+  }, [playAudio]);
 
   return (
     <div className="flex flex-col items-center justify-center space-y-6 py-16">

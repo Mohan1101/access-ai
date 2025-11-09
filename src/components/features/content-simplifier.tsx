@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
-import { Loader2, Sparkles, Wand2 } from "lucide-react";
+import { Loader2, Sparkles, Wand2, Volume2 } from "lucide-react";
 import { simplifyContent } from "@/ai/flows/content-simplifier";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { useToast } from "@/hooks/use-toast";
@@ -18,11 +18,11 @@ export function ContentSimplifier() {
   const [isProcessing, setIsProcessing] = useState(false);
   const [simplified, setSimplified] = useState<{ summary: string; simplifiedContent: string } | null>(null);
   const { toast } = useToast();
-  const { playAudio } = useTextToSpeech();
+  const { playAudio, isPlaying } = useTextToSpeech();
 
   useEffect(() => {
     playAudio("Do you want me to read the text?");
-  }, []);
+  }, [playAudio]);
 
   const handleSimplify = async () => {
     if (simplified) {
@@ -44,6 +44,14 @@ export function ContentSimplifier() {
       });
     } finally {
       setIsProcessing(false);
+    }
+  };
+
+  const handleReadContent = () => {
+    if (simplified) {
+      playAudio(simplified.simplifiedContent);
+    } else {
+      playAudio(originalContent);
     }
   };
 
@@ -70,14 +78,19 @@ export function ContentSimplifier() {
       </Card>
 
       <div className="flex flex-col items-center gap-4">
-        <Button onClick={handleSimplify} disabled={isProcessing}>
-          {isProcessing ? (
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-          ) : (
-            <Sparkles className="mr-2 h-4 w-4" />
-          )}
-          {simplified ? "Revert to Original" : "Simplify Content"}
-        </Button>
+        <div className="flex items-center gap-2">
+            <Button onClick={handleSimplify} disabled={isProcessing}>
+            {isProcessing ? (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            ) : (
+                <Sparkles className="mr-2 h-4 w-4" />
+            )}
+            {simplified ? "Revert to Original" : "Simplify Content"}
+            </Button>
+            <Button onClick={handleReadContent} disabled={isPlaying} variant="outline" size="icon" aria-label="Read content aloud">
+                {isPlaying ? <Loader2 className="animate-spin" /> : <Volume2 />}
+            </Button>
+        </div>
         {simplified && (
            <Alert className="max-w-md bg-accent/10 border-accent/20">
              <Sparkles className="h-4 w-4 !text-accent-foreground" />

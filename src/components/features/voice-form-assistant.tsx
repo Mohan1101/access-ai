@@ -56,16 +56,9 @@ const mockVoiceInputs: Record<keyof Omit<FormData, 'dob'> | 'dob-string', { phra
 
 export function VoiceFormAssistant() {
   const [isProcessing, setIsProcessing] = useState<string | null>(null);
-  const [canUseSpeech, setCanUseSpeech] = useState(false);
   const { toast } = useToast();
   const { playAudio } = useTextToSpeech();
   const fieldsFilled = useRef(new Set<keyof FormData>());
-
-  useEffect(() => {
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      setCanUseSpeech(true);
-    }
-  }, []);
 
   const form = useForm<FormData>({
     resolver: zodResolver(formSchema),
@@ -82,12 +75,11 @@ export function VoiceFormAssistant() {
     const mockDataKey = fieldName === 'dob' ? 'dob-string' : fieldName;
     const mockData = mockVoiceInputs[mockDataKey as keyof typeof mockVoiceInputs];
 
-    if (canUseSpeech) {
-        const utterance = new SpeechSynthesisUtterance(mockData.narration);
-        window.speechSynthesis.speak(utterance);
-    }
+    // Play narration and wait
+    await playAudio(mockData.narration);
     
-    await new Promise(resolve => setTimeout(resolve, canUseSpeech ? 2000 : 500));
+    // Short delay to simulate processing after narration
+    await new Promise(resolve => setTimeout(resolve, 500));
 
     try {
       const result = await voiceToTextFormAssistant({
