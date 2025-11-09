@@ -31,7 +31,10 @@ function processQueue() {
       processQueue();
     };
     utterance.onerror = (event) => {
-      console.error('SpeechSynthesis Error:', event.error);
+      // The "interrupted" error is expected when we cancel speech, so we can safely ignore it.
+      if (event.error !== 'interrupted') {
+        console.error('SpeechSynthesis Error:', event.error);
+      }
       isSpeakingGlobal = false;
       notifySubscribers();
       processQueue();
@@ -79,7 +82,9 @@ export function useTextToSpeech() {
         const utterance = new SpeechSynthesisUtterance(text);
         utterance.onend = () => resolve();
         utterance.onerror = (e) => {
-            console.error("Speech synthesis error", e);
+            if (e.error !== 'interrupted') {
+              console.error("Speech synthesis error", e);
+            }
             resolve(); // Resolve even on error to not block the flow
         };
 
