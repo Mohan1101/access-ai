@@ -68,7 +68,6 @@ export function VoiceFormAssistant() {
   const [showSimulationTooltip, setShowSimulationTooltip] = useState(false);
   const { toast } = useToast();
   const { playAudio, isPlaying } = useTextToSpeech();
-  const fieldsFilled = useRef(new Set<FieldName>());
 
   const form = useForm<FormData>({
     resolver: zodResolver(formSchema),
@@ -117,8 +116,6 @@ export function VoiceFormAssistant() {
       await playAudio(result.confirmationPrompt, { immediate: true });
       await new Promise(resolve => setTimeout(resolve, 500));
       
-      fieldsFilled.current.add(fieldName);
-
     } catch (error) {
       console.error("AI Error:", error);
       toast({
@@ -132,7 +129,7 @@ export function VoiceFormAssistant() {
   };
 
   const startAutoFill = async () => {
-    setIsAutoFilling(true);
+    setIsAutofilling(true);
     await playAudio("Do you want me to help you fill this form?", { immediate: true });
     // Assume user says yes, wait for prompt to finish.
     await new Promise(resolve => setTimeout(resolve, 3000));
@@ -151,7 +148,7 @@ export function VoiceFormAssistant() {
     await playAudio("All fields are filled. Do you want to submit the form?", { immediate: true });
     await new Promise(resolve => setTimeout(resolve, 3000));
     await playAudio("Do you want to move to the next page?", { immediate: true });
-    setIsAutoFilling(false);
+    setIsAutofilling(false);
   };
   
   useEffect(() => {
