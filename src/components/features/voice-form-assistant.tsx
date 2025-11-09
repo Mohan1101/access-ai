@@ -29,7 +29,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { Mic, CalendarIcon, Loader2, Info } from "lucide-react";
+import { Mic, CalendarIcon, Loader2, Info, Send } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { voiceToTextFormAssistant } from "@/ai/flows/voice-to-text-form-assistant";
 import { useToast } from "@/hooks/use-toast";
@@ -65,6 +65,7 @@ const formFields: { name: FieldName, label: string }[] = [
 export function VoiceFormAssistant() {
   const [isProcessing, setIsProcessing] = useState<string | null>(null);
   const [isAutoFilling, setIsAutoFilling] = useState(false);
+  const [showSimulationTooltip, setShowSimulationTooltip] = useState(false);
   const { toast } = useToast();
   const { playAudio } = useTextToSpeech();
   const fieldsFilled = useRef(new Set<FieldName>());
@@ -107,6 +108,7 @@ export function VoiceFormAssistant() {
       });
 
       await playAudio(result.confirmationPrompt, { immediate: true });
+      await new Promise(resolve => setTimeout(resolve, 500));
       
       fieldsFilled.current.add(fieldName);
 
@@ -128,13 +130,20 @@ export function VoiceFormAssistant() {
     // Assume user says yes, wait for prompt to finish.
     await new Promise(resolve => setTimeout(resolve, 3000));
     
+    setShowSimulationTooltip(true);
+    await playAudio("I will now listen for your input, process it, and use it to fill the form.", { immediate: true });
+    await new Promise(resolve => setTimeout(resolve, 5000)); // Time for user to read tooltip
+    setShowSimulationTooltip(false);
+
     for (const field of formFields) {
         if (!form.formState.isSubmitting) {
             await handleListen(field.name, field.label);
         }
     }
     
-    await playAudio("All fields are filled. Do you want to move to the next page?", { immediate: true });
+    await playAudio("All fields are filled. Do you want to submit the form?", { immediate: true });
+    await new Promise(resolve => setTimeout(resolve, 2000));
+    await playAudio("Do you want to move to the next page?", { immediate: true });
     setIsAutoFilling(false);
   };
   
@@ -142,15 +151,31 @@ export function VoiceFormAssistant() {
     startAutoFill();
   }, []);
 
+  const onSubmit = () => {
+    toast({
+        title: "Form Submitted!",
+        description: "Your information has been successfully recorded."
+    });
+    playAudio("Thank you. Your form has been submitted.", { immediate: true });
+  }
+
   return (
     <TooltipProvider>
       <div className="space-y-6">
-        <div className="flex items-center justify-center space-x-2 text-sm text-muted-foreground">
-          <Info className="h-4 w-4"/>
-          <p>The assistant will now autofill the form to demonstrate its capabilities.</p>
-        </div>
+        <Tooltip open={showSimulationTooltip}>
+          <TooltipTrigger asChild>
+            <div className="flex items-center justify-center space-x-2 text-sm text-muted-foreground">
+              <Info className="h-4 w-4"/>
+              <p>The assistant is demonstrating its autofill capabilities.</p>
+            </div>
+          </TooltipTrigger>
+          <TooltipContent>
+            <p>The assistant will now listen for the user's input, process it, and fill the form.</p>
+          </TooltipContent>
+        </Tooltip>
+
         <Form {...form}>
-          <form className="space-y-4">
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
             <FormField
               control={form.control}
               name="name"
@@ -302,18 +327,17 @@ export function VoiceFormAssistant() {
                 </FormItem>
               )}
             />
+            <div className="flex justify-center pt-4">
+                 <Button type="submit" disabled={isAutoFilling}>
+                    <Send className="mr-2 h-4 w-4" />
+                    Submit Form
+                </Button>
+            </div>
           </form>
         </Form>
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <div className="mt-6 text-center text-sm text-accent-foreground bg-accent/20 rounded-md p-3">
-              <span className="font-semibold">Feature Highlight:</span> AccessAI helps users fill forms by listening and typing for them.
-            </div>
-          </TooltipTrigger>
-          <TooltipContent>
-            <p>Imagine this powered by AI — that’s the vision of AccessAI.</p>
-          </TooltipContent>
-        </Tooltip>
+        <div className="mt-6 text-center text-sm text-accent-foreground bg-accent/20 rounded-md p-3">
+          <span className="font-semibold">Feature Highlight:</span> AccessAI helps users fill forms by listening and typing for them.
+        </div>
       </div>
     </TooltipProvider>
   );
