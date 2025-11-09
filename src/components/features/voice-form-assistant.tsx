@@ -1,0 +1,293 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import * as z from "zod";
+import { format } from "date-fns";
+
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import { Calendar } from "@/components/ui/calendar";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import { Mic, CalendarIcon, Loader2, Info } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { voiceToTextFormAssistant } from "@/ai/flows/voice-to-text-form-assistant";
+import { useToast } from "@/hooks/use-toast";
+
+const formSchema = z.object({
+  name: z.string().min(2, "Name is required."),
+  dob: z.date({
+    required_error: "A date of birth is required.",
+  }),
+  email: z.string().email("Invalid email address."),
+  feedback: z.string().optional(),
+});
+
+type FormData = z.infer<typeof formSchema>;
+
+const mockVoiceInputs: Record<keyof Omit<FormData, 'dob'> | 'dob-string', { phrase: string, narration: string }> = {
+    name: { phrase: "My name is Alex Doe", narration: "What is your name?" },
+    'dob-string': { phrase: "I was born on July 4th, 1990", narration: "What is your date of birth?" },
+    email: { phrase: "My email is alex.doe@email.com", narration: "What is your email address?" },
+    feedback: { phrase: "This accessibility feature is really cool and would be a great help!", narration: "Please provide your feedback." },
+};
+
+
+export function VoiceFormAssistant() {
+  const [isProcessing, setIsProcessing] = useState<string | null>(null);
+  const [canUseSpeech, setCanUseSpeech] = useState(false);
+  const { toast } = useToast();
+
+  useEffect(() => {
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      setCanUseSpeech(true);
+    }
+  }, []);
+
+  const form = useForm<FormData>({
+    resolver: zodResolver(formSchema),
+    defaultValues: {
+      name: "",
+      email: "",
+      feedback: "",
+    },
+  });
+
+  const handleListen = async (fieldName: keyof FormData, fieldLabel: string) => {
+    setIsProcessing(fieldName);
+    
+    const mockDataKey = fieldName === 'dob' ? 'dob-string' : fieldName;
+    const mockData = mockVoiceInputs[mockDataKey as keyof typeof mockVoiceInputs];
+
+    if (canUseSpeech) {
+        const utterance = new SpeechSynthesisUtterance(mockData.narration);
+        window.speechSynthesis.speak(utterance);
+    }
+    
+    await new Promise(resolve => setTimeout(resolve, canUseSpeech ? 2000 : 500));
+
+    try {
+      const result = await voiceToTextFormAssistant({
+        fieldLabel: fieldLabel,
+        voiceInput: mockData.phrase,
+      });
+
+      if (fieldName === 'dob') {
+        form.setValue(fieldName, new Date(result.fieldValue));
+      } else {
+        form.setValue(fieldName, result.fieldValue as any);
+      }
+      
+      toast({
+          title: "Heard You!",
+          description: result.confirmationPrompt,
+      });
+
+    } catch (error) {
+      console.error("AI Error:", error);
+      toast({
+        variant: "destructive",
+        title: "Uh oh! Something went wrong.",
+        description: "There was a problem processing the voice input.",
+      });
+    } finally {
+      setIsProcessing(null);
+    }
+  };
+
+  return (
+    <TooltipProvider>
+      <div className="space-y-6">
+        <div className="flex items-center justify-center space-x-2 text-sm text-muted-foreground">
+          <Info className="h-4 w-4"/>
+          <p>Click the microphone icon to simulate filling the field with your voice.</p>
+        </div>
+        <Form {...form}>
+          <form className="space-y-4">
+            <FormField
+              control={form.control}
+              name="name"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Name</FormLabel>
+                  <div className="flex items-center gap-2">
+                    <FormControl>
+                      <Input placeholder="e.g. Alex Doe" {...field} />
+                    </FormControl>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="icon"
+                      onClick={() => handleListen("name", "Name")}
+                      disabled={!!isProcessing}
+                      aria-label="Fill name with voice"
+                    >
+                      {isProcessing === "name" ? (
+                        <Loader2 className="animate-spin" />
+                      ) : (
+                        <Mic />
+                      )}
+                    </Button>
+                  </div>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="dob"
+              render={({ field }) => (
+                <FormItem className="flex flex-col">
+                  <FormLabel>Date of Birth</FormLabel>
+                  <div className="flex items-center gap-2">
+                    <Popover>
+                      <PopoverTrigger asChild>
+                        <FormControl>
+                          <Button
+                            variant={"outline"}
+                            className={cn(
+                              "w-full pl-3 text-left font-normal",
+                              !field.value && "text-muted-foreground"
+                            )}
+                          >
+                            {field.value ? (
+                              format(field.value, "PPP")
+                            ) : (
+                              <span>Pick a date</span>
+                            )}
+                            <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                          </Button>
+                        </FormControl>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-auto p-0" align="start">
+                        <Calendar
+                          mode="single"
+                          selected={field.value}
+                          onSelect={field.onChange}
+                          disabled={(date) =>
+                            date > new Date() || date < new Date("1900-01-01")
+                          }
+                          initialFocus
+                        />
+                      </PopoverContent>
+                    </Popover>
+                     <Button
+                      type="button"
+                      variant="outline"
+                      size="icon"
+                      onClick={() => handleListen("dob", "Date of Birth")}
+                      disabled={!!isProcessing}
+                      aria-label="Fill date of birth with voice"
+                    >
+                      {isProcessing === "dob" ? (
+                        <Loader2 className="animate-spin" />
+                      ) : (
+                        <Mic />
+                      )}
+                    </Button>
+                  </div>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="email"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Email</FormLabel>
+                  <div className="flex items-center gap-2">
+                    <FormControl>
+                      <Input
+                        type="email"
+                        placeholder="e.g. alex.doe@email.com"
+                        {...field}
+                      />
+                    </FormControl>
+                     <Button
+                      type="button"
+                      variant="outline"
+                      size="icon"
+                      onClick={() => handleListen("email", "Email")}
+                      disabled={!!isProcessing}
+                      aria-label="Fill email with voice"
+                    >
+                      {isProcessing === "email" ? (
+                        <Loader2 className="animate-spin" />
+                      ) : (
+                        <Mic />
+                      )}
+                    </Button>
+                  </div>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+             <FormField
+              control={form.control}
+              name="feedback"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Feedback</FormLabel>
+                  <div className="flex items-start gap-2">
+                    <FormControl>
+                      <Textarea
+                        placeholder="Tell us what you think"
+                        {...field}
+                      />
+                    </FormControl>
+                     <Button
+                      type="button"
+                      variant="outline"
+                      size="icon"
+                      onClick={() => handleListen("feedback", "Feedback")}
+                      disabled={!!isProcessing}
+                      aria-label="Fill feedback with voice"
+                    >
+                      {isProcessing === "feedback" ? (
+                        <Loader2 className="animate-spin" />
+                      ) : (
+                        <Mic />
+                      )}
+                    </Button>
+                  </div>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </form>
+        </Form>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <div className="mt-6 text-center text-sm text-accent-foreground bg-accent/20 rounded-md p-3">
+              <span className="font-semibold">Feature Highlight:</span> AccessAI helps users fill forms by listening and typing for them.
+            </div>
+          </TooltipTrigger>
+          <TooltipContent>
+            <p>Imagine this powered by AI — that’s the vision of AccessAI.</p>
+          </TooltipContent>
+        </Tooltip>
+      </div>
+    </TooltipProvider>
+  );
+}
