@@ -101,7 +101,8 @@ export function VoiceFormAssistant() {
       }
       
       await playAudio(result.confirmationPrompt, { immediate: true });
-      await new Promise(resolve => setTimeout(resolve, 500));
+      // Wait for confirmation to finish before moving to the next field
+      await new Promise(resolve => setTimeout(resolve, 2000));
       
     } catch (error) {
       console.error("AI Error:", error);
@@ -117,13 +118,8 @@ export function VoiceFormAssistant() {
 
   const startAutoFill = async () => {
     setIsAutoFilling(true);
-    await playAudio("Do you want me to help you fill this form?", { immediate: true });
-    // Assume user says yes, wait for prompt to finish.
-    await new Promise(resolve => setTimeout(resolve, 3000));
+    await playAudio("This page demonstrates the voice assistant. I will now demonstrate how it can fill the form for you.", { immediate: true });
     
-    await playAudio("I will now ask for your input for each field, process it, and fill the form.", { immediate: true });
-    await new Promise(resolve => setTimeout(resolve, 4000));
-
     for (const field of formFields) {
         await handleListen(field.name, field.label);
     }
@@ -135,9 +131,16 @@ export function VoiceFormAssistant() {
   };
   
   useEffect(() => {
-    startAutoFill();
+    startAutoFileWithDelay();
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  const startAutoFileWithDelay = async () => {
+    // A short delay to ensure the component is fully rendered and ready
+    await new Promise(resolve => setTimeout(resolve, 500));
+    await startAutoFill();
+  }
+
 
   const onSubmit = () => {
     toast({
