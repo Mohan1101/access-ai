@@ -41,7 +41,7 @@ export function VoiceFormAssistant() {
       await playAudio("This page demonstrates the voice assistant. I'll show you how it can fill a form by having a conversation.", { immediate: true });
       await new Promise(resolve => setTimeout(resolve, 500));
       
-      let tempConversation = [...conversation];
+      let tempConversation: { speaker: 'bot' | 'user'; text: string; isProcessing?: boolean; }[] = [];
 
       for (const step of demoSequence) {
         // Bot asks question
@@ -69,7 +69,7 @@ export function VoiceFormAssistant() {
     };
 
     runSimulation();
-  }, []);
+  }, [playAudio]);
 
   return (
     <div className="grid md:grid-cols-2 gap-8 items-start">
@@ -116,7 +116,7 @@ export function VoiceFormAssistant() {
             <CardHeader>
                 <CardTitle>Registration Details</CardTitle>
             </CardHeader>
-          <CardContent className="space-y-4">
+          <CardContent className="space-y-4 pt-2">
             {demoSequence.map(item => {
                 const Icon = item.icon;
                 const value = formData[item.field];
@@ -124,7 +124,7 @@ export function VoiceFormAssistant() {
                     <div key={item.field} className="flex items-center gap-3">
                         <Icon className="h-5 w-5 text-muted-foreground" />
                         <div className="flex-1">
-                            <p className="text-xs text-muted-foreground">{item.question}</p>
+                            <p className="text-xs text-muted-foreground">{item.field === 'dob' ? 'Date of Birth' : item.field.charAt(0).toUpperCase() + item.field.slice(1)}</p>
                             <div className="h-6 mt-1">
                                 {value ? (
                                     <p className="text-sm font-semibold">{value}</p>
