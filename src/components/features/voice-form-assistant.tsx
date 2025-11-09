@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Bot, CalendarIcon, Mail, User, FileText, Volume2, Loader2 } from "lucide-react";
+import { Bot, CalendarIcon, Mail, User, FileText, Volume2 } from "lucide-react";
 import { useTextToSpeech } from "@/hooks/use-text-to-speech";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -29,19 +29,13 @@ type FormData = Partial<Record<FieldName, string>>;
 
 export function VoiceFormAssistant() {
   const [formData, setFormData] = useState<FormData>({});
-  const [processingField, setProcessingField] = useState<FieldName | null>(null);
-  const { playAudio, isPlaying } = useTextToSpeech();
+  const { playAudio } = useTextToSpeech();
 
-  const handlePlayAndFill = async (step: DemoStep) => {
-    if (processingField) return; // Prevent multiple clicks while one is active
-
-    setProcessingField(step.field);
-    await playAudio(step.question, { immediate: true });
-
-    setTimeout(() => {
-      setFormData(prev => ({ ...prev, [step.field]: step.answer }));
-      setProcessingField(null);
-    }, 2500);
+  const handlePlayAndFill = (step: DemoStep) => {
+    // Immediately fill the form field
+    setFormData(prev => ({ ...prev, [step.field]: step.answer }));
+    // Play the audio without blocking the UI
+    playAudio(step.question, { immediate: true });
   };
 
   const allFieldsFilled = Object.keys(formData).length === demoSequence.length;
@@ -59,7 +53,6 @@ export function VoiceFormAssistant() {
           <div className="space-y-4">
             {demoSequence.map((step) => {
                 const Icon = step.icon;
-                const isThisFieldProcessing = processingField === step.field;
                 return (
                   <div key={step.field} className="space-y-2">
                     <Label htmlFor={step.field}>{step.label}</Label>
@@ -77,10 +70,9 @@ export function VoiceFormAssistant() {
                             variant="ghost"
                             size="icon"
                             onClick={() => handlePlayAndFill(step)}
-                            disabled={!!processingField} // Disable all buttons while any field is processing
                             aria-label={`Fill ${step.label} with voice`}
                           >
-                             {isThisFieldProcessing ? <Loader2 className="h-5 w-5 animate-spin" /> : <Volume2 className="h-5 w-5 text-primary" />}
+                             <Volume2 className="h-5 w-5 text-primary" />
                           </Button>
                         </div>
                     </div>
