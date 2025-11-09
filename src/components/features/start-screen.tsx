@@ -1,12 +1,20 @@
 "use client";
 
+import { useEffect } from 'react';
 import { Button } from "@/components/ui/button";
+import { useTextToSpeech } from '@/hooks/use-text-to-speech';
 
 interface StartScreenProps {
   onNext: () => void;
 }
 
 export function StartScreen({ onNext }: StartScreenProps) {
+  const { playAudio } = useTextToSpeech();
+
+  useEffect(() => {
+    playAudio("Do you want to start the tour?");
+  }, []);
+
   return (
     <div className="flex flex-col items-center justify-center space-y-6 py-16">
       <p className="max-w-2xl text-center text-muted-foreground">

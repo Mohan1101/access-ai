@@ -6,6 +6,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Eye, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useTextToSpeech } from "@/hooks/use-text-to-speech";
 
 const SampleContent = () => (
   <div className="space-y-4">
@@ -19,6 +20,15 @@ const SampleContent = () => (
 
 export function PageOptimizer() {
   const [isOptimized, setIsOptimized] = useState(false);
+  const { playAudio } = useTextToSpeech();
+
+  const handleOptimize = () => {
+    const newOptimizedState = !isOptimized;
+    setIsOptimized(newOptimizedState);
+    if(newOptimizedState) {
+        playAudio("The page has been optimized for better legibility. Do you want to move to the next page?");
+    }
+  }
 
   return (
     <div className="space-y-6">
@@ -42,7 +52,7 @@ export function PageOptimizer() {
       </div>
       
       <div className="flex flex-col items-center gap-4">
-        <Button onClick={() => setIsOptimized(!isOptimized)}>
+        <Button onClick={handleOptimize}>
           <Eye className="mr-2 h-4 w-4" />
           {isOptimized ? "Revert to Original" : "Analyze & Optimize Page"}
         </Button>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
@@ -8,6 +8,7 @@ import { Loader2, Sparkles, Wand2 } from "lucide-react";
 import { simplifyContent } from "@/ai/flows/content-simplifier";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { useToast } from "@/hooks/use-toast";
+import { useTextToSpeech } from "@/hooks/use-text-to-speech";
 
 const originalContent = `
 Generative artificial intelligence (AI) represents a paradigm shift in computational creativity, enabling machines to produce novel content—such as text, images, and music—that is contextually coherent and stylistically indistinguishable from human-generated artifacts. This is achieved through complex neural network architectures, primarily Transformers and Generative Adversarial Networks (GANs), which are trained on vast datasets. These models learn the underlying patterns and structures of the data, allowing them to generate new samples from the learned distribution. The implications are profound, spanning from automating creative workflows and personalizing digital experiences to raising complex ethical questions about authenticity, copyright, and the potential for misuse. Consequently, the trajectory of generative AI necessitates a multi-disciplinary dialogue to navigate its societal integration responsibly.
@@ -17,6 +18,11 @@ export function ContentSimplifier() {
   const [isProcessing, setIsProcessing] = useState(false);
   const [simplified, setSimplified] = useState<{ summary: string; simplifiedContent: string } | null>(null);
   const { toast } = useToast();
+  const { playAudio } = useTextToSpeech();
+
+  useEffect(() => {
+    playAudio("Do you want me to read the text?");
+  }, []);
 
   const handleSimplify = async () => {
     if (simplified) {
@@ -28,6 +34,7 @@ export function ContentSimplifier() {
     try {
       const result = await simplifyContent({ content: originalContent });
       setSimplified(result);
+      playAudio("The content has been simplified. Do you want to move to the next page?");
     } catch (error) {
       console.error("AI Error:", error);
       toast({

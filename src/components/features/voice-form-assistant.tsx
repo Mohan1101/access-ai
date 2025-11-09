@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -25,7 +25,6 @@ import {
 import { Calendar } from "@/components/ui/calendar";
 import {
   Tooltip,
-  TooltipContent,
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
@@ -33,6 +32,7 @@ import { Mic, CalendarIcon, Loader2, Info } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { voiceToTextFormAssistant } from "@/ai/flows/voice-to-text-form-assistant";
 import { useToast } from "@/hooks/use-toast";
+import { useTextToSpeech } from "@/hooks/use-text-to-speech";
 
 const formSchema = z.object({
   name: z.string().min(2, "Name is required."),
@@ -57,6 +57,8 @@ export function VoiceFormAssistant() {
   const [isProcessing, setIsProcessing] = useState<string | null>(null);
   const [canUseSpeech, setCanUseSpeech] = useState(false);
   const { toast } = useToast();
+  const { playAudio } = useTextToSpeech();
+  const fieldsFilled = useRef(new Set<keyof FormData>());
 
   useEffect(() => {
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
@@ -102,6 +104,14 @@ export function VoiceFormAssistant() {
           title: "Heard You!",
           description: result.confirmationPrompt,
       });
+      
+      fieldsFilled.current.add(fieldName);
+      // Check if all required fields are filled
+      const requiredFields: (keyof FormData)[] = ['name', 'dob', 'email'];
+      if(requiredFields.every(field => fieldsFilled.current.has(field))) {
+        playAudio("All fields are filled. Do you want to move to the next page?");
+      }
+
 
     } catch (error) {
       console.error("AI Error:", error);
