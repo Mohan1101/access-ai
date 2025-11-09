@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -60,7 +60,7 @@ export function VoiceFormAssistant() {
   const [isProcessing, setIsProcessing] = useState<string | null>(null);
   const [isAutoFilling, setIsAutoFilling] = useState(false);
   const { toast } = useToast();
-  const { playAudio, isPlaying } = useTextToSpeech();
+  const { playAudio } = useTextToSpeech();
 
   const form = useForm<FormData>({
     resolver: zodResolver(formSchema),
@@ -125,7 +125,6 @@ export function VoiceFormAssistant() {
     await new Promise(resolve => setTimeout(resolve, 4000));
 
     for (const field of formFields) {
-        if (!isAutoFilling) break; // Allow breaking out of the loop if component unmounts or state changes
         await handleListen(field.name, field.label);
     }
     
@@ -137,9 +136,6 @@ export function VoiceFormAssistant() {
   
   useEffect(() => {
     startAutoFill();
-    return () => {
-        setIsAutoFilling(false); // Stop the simulation if the component unmounts
-    }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -234,7 +230,7 @@ export function VoiceFormAssistant() {
                       variant="outline"
                       size="icon"
                       onClick={() => handleListen("dob", "Date of Birth")}
-                      disabled={isAutofilling || !!isProcessing}
+                      disabled={isAutoFilling || !!isProcessing}
                       aria-label="Fill date of birth with voice"
                     >
                       {isProcessing === "dob" ? (
