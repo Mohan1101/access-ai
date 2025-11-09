@@ -13,7 +13,7 @@ export function StartScreen({ onNext }: StartScreenProps) {
 
   useEffect(() => {
     playAudio("Welcome to AccessAI. This tour will walk you through several conceptual features demonstrating how AI can make the web a more inclusive place for everyone. Do you want to start the tour?");
-  }, [playAudio]);
+  }, []);
 
   return (
     <div className="flex flex-col items-center justify-center space-y-6 py-16">

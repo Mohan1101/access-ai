@@ -86,10 +86,10 @@ export function VoiceFormAssistant() {
 
     await playAudio(mockData.narration, { immediate: true });
     
-    // Wait for narration to finish before "listening"
-    await new Promise(resolve => setTimeout(resolve, 2000)); 
-
     try {
+      // Simulate a short delay for "listening"
+      await new Promise(resolve => setTimeout(resolve, 1500)); 
+      
       const result = await voiceToTextFormAssistant({
         fieldLabel: fieldLabel,
         voiceInput: mockData.phrase,
@@ -107,8 +107,6 @@ export function VoiceFormAssistant() {
       });
 
       await playAudio(result.confirmationPrompt, { immediate: true });
-      // Wait for confirmation to finish
-      await new Promise(resolve => setTimeout(resolve, 2000));
       
       fieldsFilled.current.add(fieldName);
 
@@ -126,20 +124,22 @@ export function VoiceFormAssistant() {
 
   const startAutoFill = async () => {
     setIsAutoFilling(true);
+    await playAudio("Do you want me to help you fill this form?", { immediate: true });
+    // Assume user says yes, wait for prompt to finish.
+    await new Promise(resolve => setTimeout(resolve, 3000));
+    
     for (const field of formFields) {
-        await handleListen(field.name, field.label);
+        if (!form.formState.isSubmitting) {
+            await handleListen(field.name, field.label);
+        }
     }
+    
     await playAudio("All fields are filled. Do you want to move to the next page?", { immediate: true });
     setIsAutoFilling(false);
   };
   
   useEffect(() => {
-    const autoFill = async () => {
-        await playAudio("Do you want me to help you fill this form?", { immediate: true });
-        await new Promise(resolve => setTimeout(resolve, 2500)); // Wait for user to "react"
-        startAutoFill();
-    }
-    autoFill();
+    startAutoFill();
   }, []);
 
   return (
