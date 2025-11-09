@@ -23,12 +23,6 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
-import {
-  Tooltip,
-  TooltipProvider,
-  TooltipTrigger,
-  TooltipContent
-} from "@/components/ui/tooltip";
 import { Mic, CalendarIcon, Loader2, Info, Send } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { voiceToTextFormAssistant } from "@/ai/flows/voice-to-text-form-assistant";
@@ -65,7 +59,6 @@ const formFields: { name: FieldName, label: string }[] = [
 export function VoiceFormAssistant() {
   const [isProcessing, setIsProcessing] = useState<string | null>(null);
   const [isAutoFilling, setIsAutoFilling] = useState(false);
-  const [showSimulationTooltip, setShowSimulationTooltip] = useState(false);
   const { toast } = useToast();
   const { playAudio, isPlaying } = useTextToSpeech();
 
@@ -100,7 +93,6 @@ export function VoiceFormAssistant() {
         if (!isNaN(parsedDate.getTime())) {
           form.setValue(fieldName, parsedDate);
         } else {
-          // Fallback for invalid date format
           console.error("Invalid date parsed from AI:", result.fieldValue);
           form.setValue(fieldName, new Date());
         }
@@ -108,11 +100,6 @@ export function VoiceFormAssistant() {
         form.setValue(fieldName, result.fieldValue as any);
       }
       
-      toast({
-          title: "Heard You!",
-          description: result.confirmationPrompt,
-      });
-
       await playAudio(result.confirmationPrompt, { immediate: true });
       await new Promise(resolve => setTimeout(resolve, 500));
       
@@ -134,15 +121,12 @@ export function VoiceFormAssistant() {
     // Assume user says yes, wait for prompt to finish.
     await new Promise(resolve => setTimeout(resolve, 3000));
     
-    setShowSimulationTooltip(true);
-    await playAudio("I will now listen for your input, process it, and use it to fill the form.", { immediate: true });
-    await new Promise(resolve => setTimeout(resolve, 5000)); // Time for user to read tooltip
-    setShowSimulationTooltip(false);
+    await playAudio("I will now ask for your input for each field, process it, and fill the form.", { immediate: true });
+    await new Promise(resolve => setTimeout(resolve, 4000));
 
     for (const field of formFields) {
-        if (!form.formState.isSubmitting && !isPlaying) {
-            await handleListen(field.name, field.label);
-        }
+        if (!isAutoFilling) break; // Allow breaking out of the loop if component unmounts or state changes
+        await handleListen(field.name, field.label);
     }
     
     await playAudio("All fields are filled. Do you want to submit the form?", { immediate: true });
@@ -153,6 +137,9 @@ export function VoiceFormAssistant() {
   
   useEffect(() => {
     startAutoFill();
+    return () => {
+        setIsAutoFilling(false); // Stop the simulation if the component unmounts
+    }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -165,19 +152,13 @@ export function VoiceFormAssistant() {
   }
 
   return (
-    <TooltipProvider>
       <div className="space-y-6">
-        <Tooltip open={showSimulationTooltip}>
-          <TooltipTrigger asChild>
+        {isAutoFilling && (
             <div className="flex items-center justify-center space-x-2 text-sm text-muted-foreground">
               <Info className="h-4 w-4"/>
               <p>The assistant is demonstrating its autofill capabilities.</p>
             </div>
-          </TooltipTrigger>
-          <TooltipContent>
-            <p>The assistant will now listen for the user's input, process it, and fill the form.</p>
-          </TooltipContent>
-        </Tooltip>
+        )}
 
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
@@ -253,7 +234,7 @@ export function VoiceFormAssistant() {
                       variant="outline"
                       size="icon"
                       onClick={() => handleListen("dob", "Date of Birth")}
-                      disabled={isAutoFilling || !!isProcessing}
+                      disabled={isAutofilling || !!isProcessing}
                       aria-label="Fill date of birth with voice"
                     >
                       {isProcessing === "dob" ? (
@@ -344,6 +325,5 @@ export function VoiceFormAssistant() {
           <span className="font-semibold">Feature Highlight:</span> AccessAI helps users fill forms by listening and typing for them.
         </div>
       </div>
-    </TooltipProvider>
   );
 }
