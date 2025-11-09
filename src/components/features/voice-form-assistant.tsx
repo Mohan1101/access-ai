@@ -56,11 +56,9 @@ export function VoiceFormAssistant() {
     defaultValues: { name: "", email: "", idCard: "" },
   });
 
-  // A ref to prevent the auto-fill from running multiple times
   const autoFillStarted = useRef(false);
 
   useEffect(() => {
-    // This function ensures the simulation runs only once when the component mounts
     const runSimulation = async () => {
         if (autoFillStarted.current) return;
         autoFillStarted.current = true;
@@ -68,27 +66,17 @@ export function VoiceFormAssistant() {
         setIsAutoFilling(true);
         await playAudio("This page demonstrates the voice assistant. I will now show how it can fill the form for you.", { immediate: true });
         
-        // Wait a moment for the user to process the intro audio
-        await new Promise(resolve => setTimeout(resolve, 1000));
-
-        // Sequentially process each form field
         for (const field of formFields) {
             await playAudio(field.narration, { immediate: true });
             
-            // Show the "listening" animation on the mic button
             setIsProcessing(field.name);
-            await new Promise(resolve => setTimeout(resolve, 1500)); // Simulate listening time
+            await new Promise(resolve => setTimeout(resolve, 1500));
             
-            // Set the value in the form
             form.setValue(field.name, field.mockValue);
             
-            // Stop the "listening" animation
             setIsProcessing(null);
 
-            // Announce the confirmation
             await playAudio(field.confirmation, { immediate: true });
-
-            // Brief pause before moving to the next field
             await new Promise(resolve => setTimeout(resolve, 500));
         }
 
@@ -99,13 +87,10 @@ export function VoiceFormAssistant() {
         setIsAutoFilling(false);
     };
 
-    // Use a small timeout to ensure everything is ready before starting
     const startTimeout = setTimeout(runSimulation, 500);
 
-    // Cleanup timeout on component unmount
     return () => clearTimeout(startTimeout);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [form, playAudio]);
 
   const onSubmit = () => {
     toast({
@@ -126,7 +111,6 @@ export function VoiceFormAssistant() {
 
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-            {/* Name Field */}
             <FormField
               control={form.control}
               name="name"
@@ -146,7 +130,6 @@ export function VoiceFormAssistant() {
               )}
             />
 
-            {/* Date of Birth Field */}
             <FormField
               control={form.control}
               name="dob"
@@ -176,7 +159,6 @@ export function VoiceFormAssistant() {
               )}
             />
             
-            {/* Email Field */}
             <FormField
               control={form.control}
               name="email"
@@ -196,7 +178,6 @@ export function VoiceFormAssistant() {
               )}
             />
             
-            {/* ID Card Field */}
              <FormField
               control={form.control}
               name="idCard"
