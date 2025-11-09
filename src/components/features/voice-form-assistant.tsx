@@ -25,6 +25,7 @@ import {
 import { Calendar } from "@/components/ui/calendar";
 import {
   Tooltip,
+  TooltipContent,
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
