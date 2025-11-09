@@ -129,7 +129,7 @@ export function VoiceFormAssistant() {
   };
 
   const startAutoFill = async () => {
-    setIsAutofilling(true);
+    setIsAutoFilling(true);
     await playAudio("Do you want me to help you fill this form?", { immediate: true });
     // Assume user says yes, wait for prompt to finish.
     await new Promise(resolve => setTimeout(resolve, 3000));
@@ -148,7 +148,7 @@ export function VoiceFormAssistant() {
     await playAudio("All fields are filled. Do you want to submit the form?", { immediate: true });
     await new Promise(resolve => setTimeout(resolve, 3000));
     await playAudio("Do you want to move to the next page?", { immediate: true });
-    setIsAutofilling(false);
+    setIsAutoFilling(false);
   };
   
   useEffect(() => {
