@@ -1,206 +1,144 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import * as z from "zod";
-import { format } from "date-fns";
-
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
-import { Calendar } from "@/components/ui/calendar";
-import { Mic, CalendarIcon, Loader2, Send, FileScan } from "lucide-react";
-import { cn } from "@/lib/utils";
-import { useToast } from "@/hooks/use-toast";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Bot, CalendarIcon, Loader2, Mail, Mic, User, FileText } from "lucide-react";
 import { useTextToSpeech } from "@/hooks/use-text-to-speech";
+import { cn } from "@/lib/utils";
 
-const formSchema = z.object({
-  name: z.string().min(2, "Name is required."),
-  dob: z.date({
-    required_error: "A date of birth is required.",
-  }),
-  email: z.string().email("Invalid email address."),
-  idCard: z.string().optional(),
-});
+type FieldName = "name" | "dob" | "email" | "idCard";
 
-type FormData = z.infer<typeof formSchema>;
-type FieldName = keyof FormData;
+interface DemoStep {
+  field: FieldName;
+  question: string;
+  answer: string;
+  confirmation: string;
+  icon: React.ElementType;
+}
 
-const formFields: { name: FieldName; label: string, narration: string, mockValue: any, confirmation: string }[] = [
-    { name: "name", label: "Name", narration: "What is your name?", mockValue: "Alex Doe", confirmation: "Got it. Your name is Alex Doe." },
-    { name: "dob", label: "Date of Birth", narration: "What is your date of birth?", mockValue: new Date("1990-07-04"), confirmation: "Okay, born on July 4th, 1990." },
-    { name: "email", label: "Email", narration: "What is your email address?", mockValue: "alex.doe@email.com", confirmation: "Your email is alex.doe@email.com." },
-    { name: "idCard", label: "ID Card", narration: "Please provide your ID card.", mockValue: "id_card_front.png", confirmation: "ID card received." },
+const demoSequence: DemoStep[] = [
+  { field: "name", question: "First, what is your full name?", answer: "Alex Doe", confirmation: "Got it. Your name is Alex Doe.", icon: User },
+  { field: "dob", question: "What is your date of birth?", answer: "July 4th, 1990", confirmation: "Okay, born on July 4th, 1990.", icon: CalendarIcon },
+  { field: "email", question: "And your email address?", answer: "alex.doe@email.com", confirmation: "Your email is alex.doe@email.com.", icon: Mail },
+  { field: "idCard", question: "Finally, please provide your ID card.", answer: "id_card_front.png", confirmation: "ID card received. All done!", icon: FileText },
 ];
 
-export function VoiceFormAssistant() {
-  const [isProcessing, setIsProcessing] = useState<string | null>(null);
-  const [isAutofilling, setIsAutofilling] = useState(false);
-  const { toast } = useToast();
-  const { playAudio } = useTextToSpeech();
-  const form = useForm<FormData>({
-    resolver: zodResolver(formSchema),
-    defaultValues: { name: "", email: "", idCard: "" },
-  });
+type FormData = Record<FieldName, string>;
 
+export function VoiceFormAssistant() {
+  const [conversation, setConversation] = useState<{ speaker: "bot" | "user", text: string, isProcessing?: boolean }[]>([]);
+  const [formData, setFormData] = useState<Partial<FormData>>({});
   const hasStartedRef = useRef(false);
+  const { playAudio } = useTextToSpeech();
 
   useEffect(() => {
     if (hasStartedRef.current) return;
     hasStartedRef.current = true;
 
     const runSimulation = async () => {
-        setIsAutofilling(true);
-        await playAudio("This page demonstrates the voice assistant. I will now show how it can fill the form for you.", { immediate: true });
-        
-        for (const field of formFields) {
-            await playAudio(field.narration, { immediate: true });
-            
-            setIsProcessing(field.name);
-            await new Promise(resolve => setTimeout(resolve, 1500)); // Simulate "listening"
-            
-            form.setValue(field.name, field.mockValue);
-            form.trigger(field.name); // Trigger validation
-            
-            setIsProcessing(null);
+      await playAudio("This page demonstrates the voice assistant. I'll show you how it can fill a form by having a conversation.", { immediate: true });
+      await new Promise(resolve => setTimeout(resolve, 500));
+      
+      let tempConversation = [...conversation];
 
-            await playAudio(field.confirmation, { immediate: true });
-            await new Promise(resolve => setTimeout(resolve, 500));
-        }
+      for (const step of demoSequence) {
+        // Bot asks question
+        tempConversation.push({ speaker: "bot", text: step.question });
+        setConversation([...tempConversation]);
+        await playAudio(step.question, { immediate: true });
 
-        await playAudio("All fields are filled. You can now submit the form, or move to the next page.", { immediate: true });
-        
-        setIsAutofilling(false);
+        // Simulate listening
+        tempConversation.push({ speaker: "user", text: "...", isProcessing: true });
+        setConversation([...tempConversation]);
+        await new Promise(resolve => setTimeout(resolve, 2000)); // Simulate "listening" time
+
+        // User answers
+        tempConversation.pop();
+        tempConversation.push({ speaker: "user", text: step.answer });
+        setConversation([...tempConversation]);
+        setFormData(prev => ({ ...prev, [step.field]: step.answer }));
+
+        // Bot confirms
+        await playAudio(step.confirmation, { immediate: true });
+        await new Promise(resolve => setTimeout(resolve, 500));
+      }
+      
+      await playAudio("The form is now complete. You can move to the next page.", { immediate: false });
     };
 
     runSimulation();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const onSubmit = () => {
-    toast({
-        title: "Form Submitted!",
-        description: "Your information has been successfully recorded."
-    });
-    playAudio("Thank you. Your form has been submitted.", { immediate: true });
-  }
-
   return (
-      <div className="space-y-6">
-        <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-            <FormField
-              control={form.control}
-              name="name"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Name</FormLabel>
-                  <div className="flex items-center gap-2">
-                    <FormControl>
-                      <Input placeholder="e.g. Alex Doe" {...field} />
-                    </FormControl>
-                    <Button type="button" variant="outline" size="icon" disabled={isAutofilling || !!isProcessing} aria-label="Fill name with voice">
-                      {isProcessing === "name" ? <Loader2 className="animate-spin" /> : <Mic />}
-                    </Button>
+    <div className="grid md:grid-cols-2 gap-8 items-start">
+      <div className="space-y-4">
+        <h3 className="font-semibold text-center">Demonstration</h3>
+        <Card className="h-[400px]">
+          <CardContent className="p-4 h-full overflow-y-auto">
+            <div className="space-y-4">
+              {conversation.map((entry, index) => (
+                <div key={index} className={cn("flex items-end gap-2", entry.speaker === "user" && "justify-end")}>
+                  {entry.speaker === "bot" && (
+                    <Avatar className="h-8 w-8 bg-primary text-primary-foreground">
+                      <AvatarFallback><Bot size={20} /></AvatarFallback>
+                    </Avatar>
+                  )}
+                  <div className={cn(
+                      "rounded-lg px-3 py-2 max-w-[80%]",
+                      entry.speaker === "bot" ? "bg-muted" : "bg-primary text-primary-foreground"
+                    )}
+                  >
+                    {entry.isProcessing ? <Loader2 className="animate-spin" /> : <p className="text-sm">{entry.text}</p>}
                   </div>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
-              name="dob"
-              render={({ field }) => (
-                <FormItem className="flex flex-col">
-                  <FormLabel>Date of Birth</FormLabel>
-                  <div className="flex items-center gap-2">
-                    <Popover>
-                      <PopoverTrigger asChild>
-                        <FormControl>
-                          <Button variant={"outline"} className={cn("w-full pl-3 text-left font-normal", !field.value && "text-muted-foreground")}>
-                            {field.value ? format(field.value, "PPP") : <span>Pick a date</span>}
-                            <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                          </Button>
-                        </FormControl>
-                      </PopoverTrigger>
-                      <PopoverContent className="w-auto p-0" align="start">
-                        <Calendar mode="single" selected={field.value} onSelect={field.onChange} initialFocus />
-                      </PopoverContent>
-                    </Popover>
-                     <Button type="button" variant="outline" size="icon" disabled={isAutofilling || !!isProcessing} aria-label="Fill date of birth with voice">
-                      {isProcessing === "dob" ? <Loader2 className="animate-spin" /> : <Mic />}
-                    </Button>
-                  </div>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            
-            <FormField
-              control={form.control}
-              name="email"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Email</FormLabel>
-                  <div className="flex items-center gap-2">
-                    <FormControl>
-                      <Input type="email" placeholder="e.g. alex.doe@email.com" {...field} />
-                    </FormControl>
-                     <Button type="button" variant="outline" size="icon" disabled={isAutofilling || !!isProcessing} aria-label="Fill email with voice">
-                      {isProcessing === "email" ? <Loader2 className="animate-spin" /> : <Mic />}
-                    </Button>
-                  </div>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            
-             <FormField
-              control={form.control}
-              name="idCard"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>ID Card</FormLabel>
-                  <div className="flex items-start gap-2">
-                    <FormControl>
-                        <div className="flex h-10 w-full items-center rounded-md border border-input bg-background px-3 py-2 text-sm text-muted-foreground">
-                        {field.value ? <span className="text-foreground">{field.value}</span> : "e.g. id_card.png"}
-                        </div>
-                    </FormControl>
-                     <Button type="button" variant="outline" size="icon" disabled={isAutofilling || !!isProcessing} aria-label="Upload ID Card with voice">
-                      {isProcessing === "idCard" ? <Loader2 className="animate-spin" /> : <FileScan />}
-                    </Button>
-                  </div>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <div className="flex justify-center pt-4">
-                 <Button type="submit" disabled={isAutofilling || !!isProcessing}>
-                    <Send className="mr-2 h-4 w-4" />
-                    Submit Form
-                </Button>
+                  {entry.speaker === "user" && (
+                     <Avatar className="h-8 w-8 bg-secondary text-secondary-foreground">
+                      <AvatarFallback><User size={20} /></AvatarFallback>
+                    </Avatar>
+                  )}
+                </div>
+              ))}
             </div>
-          </form>
-        </Form>
-        <div className="mt-6 text-center text-sm text-accent-foreground bg-accent/20 rounded-md p-3">
-          <span className="font-semibold">Feature Highlight:</span> AccessAI helps users fill forms by listening and typing for them.
+          </CardContent>
+        </Card>
+         <div className="flex justify-center">
+            <Button variant="outline" disabled>
+                <Mic className="mr-2"/>
+                Voice Input is Active
+            </Button>
         </div>
       </div>
+      
+      <div className="space-y-4">
+        <h3 className="font-semibold text-center">Form Data</h3>
+        <Card className="h-[400px]">
+            <CardHeader>
+                <CardTitle>Registration Details</CardTitle>
+            </CardHeader>
+          <CardContent className="space-y-4">
+            {demoSequence.map(item => {
+                const Icon = item.icon;
+                const value = formData[item.field];
+                return (
+                    <div key={item.field} className="flex items-center gap-3">
+                        <Icon className="h-5 w-5 text-muted-foreground" />
+                        <div className="flex-1">
+                            <p className="text-xs text-muted-foreground">{item.question}</p>
+                            <div className="h-6 mt-1">
+                                {value ? (
+                                    <p className="text-sm font-semibold">{value}</p>
+                                ) : (
+                                    <div className="h-4 w-3/4 bg-muted rounded-full animate-pulse" />
+                                )}
+                            </div>
+                        </div>
+                    </div>
+                )
+            })}
+          </CardContent>
+        </Card>
+      </div>
+    </div>
   );
 }

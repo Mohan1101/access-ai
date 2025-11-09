@@ -3,7 +3,6 @@
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Separator } from "@/components/ui/separator";
 import { Loader2, Sparkles, Wand2, Volume2 } from "lucide-react";
 import { simplifyContent } from "@/ai/flows/content-simplifier";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -16,7 +15,7 @@ Generative artificial intelligence (AI) represents a paradigm shift in computati
 
 export function ContentSimplifier() {
   const [isProcessing, setIsProcessing] = useState(false);
-  const [simplified, setSimplified] = useState<{ summary: string; simplifiedContent: string } | null>(null);
+  const [simplified, setSimplified] = useState<{ simplifiedContent: string } | null>(null);
   const { toast } = useToast();
   const { playAudio, isPlaying } = useTextToSpeech();
 
@@ -35,8 +34,8 @@ export function ContentSimplifier() {
     try {
       const result = await simplifyContent({ content: originalContent });
       setSimplified(result);
-      await playAudio("The content has been simplified. I will now read the summary.", { immediate: true });
-      await playAudio(result.summary, { immediate: false });
+      await playAudio("The content has been simplified. I will now read the simplified version.", { immediate: true });
+      await playAudio(result.simplifiedContent, { immediate: false });
       await playAudio("Do you want to move to the next page?", { immediate: false });
     } catch (error) {
       console.error("AI Error:", error);
@@ -51,7 +50,7 @@ export function ContentSimplifier() {
   };
 
   const handleReadContent = () => {
-    const contentToRead = simplified ? `${simplified.summary}. ${simplified.simplifiedContent}` : originalContent;
+    const contentToRead = simplified ? simplified.simplifiedContent : originalContent;
     playAudio(contentToRead, { immediate: true });
   };
 
@@ -63,11 +62,6 @@ export function ContentSimplifier() {
             <p className="text-muted-foreground">{originalContent}</p>
           ) : (
             <div className="space-y-4">
-              <div>
-                <h3 className="font-semibold text-accent-foreground mb-2 flex items-center gap-2"><Sparkles className="h-5 w-5 text-accent"/>Short Summary</h3>
-                <p className="text-foreground">{simplified.summary}</p>
-              </div>
-              <Separator />
               <div>
                 <h3 className="font-semibold text-accent-foreground mb-2 flex items-center gap-2"><Wand2 className="h-5 w-5 text-accent" />Simplified Content</h3>
                 <p className="text-foreground leading-relaxed tracking-wide">{simplified.simplifiedContent}</p>

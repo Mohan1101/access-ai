@@ -17,8 +17,7 @@ const SimplifyContentInputSchema = z.object({
 export type SimplifyContentInput = z.infer<typeof SimplifyContentInputSchema>;
 
 const SimplifyContentOutputSchema = z.object({
-  summary: z.string().describe('A short summary of the content.'),
-  simplifiedContent: z.string().describe('The simplified content with improved visual clarity.'),
+  simplifiedContent: z.string().describe('The simplified content, rewritten for clarity and conciseness.'),
 });
 export type SimplifyContentOutput = z.infer<typeof SimplifyContentOutputSchema>;
 
@@ -32,7 +31,7 @@ const prompt = ai.definePrompt({
   output: {schema: SimplifyContentOutputSchema},
   prompt: `You are an AI content simplification expert.
 
-You will receive content and simplify it by creating a short summary and improving the visual clarity of the content.
+You will receive content and simplify it. Rewrite the content to be more concise, clear, and easy to understand. Return only the simplified version of the content.
 
 Content: {{{content}}}`,
 });
