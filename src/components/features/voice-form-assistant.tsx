@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Bot, CalendarIcon, Loader2, Mail, User, FileText, Mic } from "lucide-react";
+import { Bot, CalendarIcon, Mail, User, FileText, Mic } from "lucide-react";
 import { useTextToSpeech } from "@/hooks/use-text-to-speech";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -30,35 +30,42 @@ type FormData = Partial<Record<FieldName, string>>;
 
 export function VoiceFormAssistant() {
   const [formData, setFormData] = useState<FormData>({});
-  const [isSimulating, setIsSimulating] = useState(false);
   const [activeField, setActiveField] = useState<FieldName | null>(null);
   const { playAudio } = useTextToSpeech();
   const hasStartedRef = useRef(false);
 
   useEffect(() => {
-    if (hasStartedRef.current) return;
+    if (hasStartedRef.current) {
+      return;
+    }
     hasStartedRef.current = true;
 
     const runSimulation = async () => {
-      setIsSimulating(true);
-
+      // 1. Initial greeting
       await playAudio("This page demonstrates the voice assistant. I'll show you how it can fill a form by having a conversation.", { immediate: true });
-      await new Promise(resolve => setTimeout(resolve, 500));
+      await new Promise(resolve => setTimeout(resolve, 500)); // Small pause after greeting
 
+      // 2. Loop through each form field
       for (const step of demoSequence) {
+        // Highlight the active field
         setActiveField(step.field);
+        
+        // Ask the question
         await playAudio(step.question, { immediate: true });
 
-        // Simulate "listening" and thinking time
-        await new Promise(resolve => setTimeout(resolve, 2000));
+        // Simulate "listening" time
+        await new Promise(resolve => setTimeout(resolve, 1500));
         
+        // Fill the form field with the answer
         setFormData(prev => ({ ...prev, [step.field]: step.answer }));
-        await new Promise(resolve => setTimeout(resolve, 500));
+        
+        // Wait a moment so the user can see the result before the next step
+        await new Promise(resolve => setTimeout(resolve, 1000));
       }
       
+      // 3. Conclude the simulation
       setActiveField(null);
       await playAudio("The form is now complete. You can move to the next page.", { immediate: false });
-      setIsSimulating(false);
     };
 
     runSimulation();
@@ -99,8 +106,8 @@ export function VoiceFormAssistant() {
           </div>
 
            <div className="text-center">
-            <Button disabled={isSimulating}>
-              {isSimulating ? <Loader2 className="animate-spin" /> : "Submit Form" }
+            <Button>
+              Submit Form
             </Button>
            </div>
         </CardContent>
