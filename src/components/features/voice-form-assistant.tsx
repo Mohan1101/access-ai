@@ -22,7 +22,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
-import { Mic, CalendarIcon, Loader2, Send, FileScan, Info } from "lucide-react";
+import { Mic, CalendarIcon, Loader2, Send, FileScan } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import { useTextToSpeech } from "@/hooks/use-text-to-speech";
@@ -48,7 +48,7 @@ const formFields: { name: FieldName; label: string, narration: string, mockValue
 
 export function VoiceFormAssistant() {
   const [isProcessing, setIsProcessing] = useState<string | null>(null);
-  const [isAutoFilling, setIsAutoFilling] = useState(false);
+  const [isAutofilling, setIsAutofilling] = useState(false);
   const { toast } = useToast();
   const { playAudio } = useTextToSpeech();
   const form = useForm<FormData>({
@@ -56,23 +56,24 @@ export function VoiceFormAssistant() {
     defaultValues: { name: "", email: "", idCard: "" },
   });
 
-  const autoFillStarted = useRef(false);
+  const hasStartedRef = useRef(false);
 
   useEffect(() => {
+    if (hasStartedRef.current) return;
+    hasStartedRef.current = true;
+
     const runSimulation = async () => {
-        if (autoFillStarted.current) return;
-        autoFillStarted.current = true;
-        
-        setIsAutoFilling(true);
+        setIsAutofilling(true);
         await playAudio("This page demonstrates the voice assistant. I will now show how it can fill the form for you.", { immediate: true });
         
         for (const field of formFields) {
             await playAudio(field.narration, { immediate: true });
             
             setIsProcessing(field.name);
-            await new Promise(resolve => setTimeout(resolve, 1500));
+            await new Promise(resolve => setTimeout(resolve, 1500)); // Simulate "listening"
             
             form.setValue(field.name, field.mockValue);
+            form.trigger(field.name); // Trigger validation
             
             setIsProcessing(null);
 
@@ -80,16 +81,12 @@ export function VoiceFormAssistant() {
             await new Promise(resolve => setTimeout(resolve, 500));
         }
 
-        await playAudio("All fields are filled. Do you want to submit the form?", { immediate: true });
-        await new Promise(resolve => setTimeout(resolve, 3000));
-        await playAudio("Do you want to move to the next page?", { immediate: true });
+        await playAudio("All fields are filled. You can now submit the form, or move to the next page.", { immediate: true });
         
-        setIsAutoFilling(false);
+        setIsAutofilling(false);
     };
 
-    const startTimeout = setTimeout(runSimulation, 1000);
-
-    return () => clearTimeout(startTimeout);
+    runSimulation();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -103,13 +100,6 @@ export function VoiceFormAssistant() {
 
   return (
       <div className="space-y-6">
-        {isAutoFilling && (
-            <div className="flex items-center justify-center space-x-2 text-sm text-muted-foreground">
-              <Info className="h-4 w-4"/>
-              <p>The assistant is demonstrating its autofill capabilities.</p>
-            </div>
-        )}
-
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
             <FormField
@@ -122,7 +112,7 @@ export function VoiceFormAssistant() {
                     <FormControl>
                       <Input placeholder="e.g. Alex Doe" {...field} />
                     </FormControl>
-                    <Button type="button" variant="outline" size="icon" disabled={isAutoFilling || !!isProcessing} aria-label="Fill name with voice">
+                    <Button type="button" variant="outline" size="icon" disabled={isAutofilling || !!isProcessing} aria-label="Fill name with voice">
                       {isProcessing === "name" ? <Loader2 className="animate-spin" /> : <Mic />}
                     </Button>
                   </div>
@@ -151,7 +141,7 @@ export function VoiceFormAssistant() {
                         <Calendar mode="single" selected={field.value} onSelect={field.onChange} initialFocus />
                       </PopoverContent>
                     </Popover>
-                     <Button type="button" variant="outline" size="icon" disabled={isAutoFilling || !!isProcessing} aria-label="Fill date of birth with voice">
+                     <Button type="button" variant="outline" size="icon" disabled={isAutofilling || !!isProcessing} aria-label="Fill date of birth with voice">
                       {isProcessing === "dob" ? <Loader2 className="animate-spin" /> : <Mic />}
                     </Button>
                   </div>
@@ -170,7 +160,7 @@ export function VoiceFormAssistant() {
                     <FormControl>
                       <Input type="email" placeholder="e.g. alex.doe@email.com" {...field} />
                     </FormControl>
-                     <Button type="button" variant="outline" size="icon" disabled={isAutoFilling || !!isProcessing} aria-label="Fill email with voice">
+                     <Button type="button" variant="outline" size="icon" disabled={isAutofilling || !!isProcessing} aria-label="Fill email with voice">
                       {isProcessing === "email" ? <Loader2 className="animate-spin" /> : <Mic />}
                     </Button>
                   </div>
@@ -191,7 +181,7 @@ export function VoiceFormAssistant() {
                         {field.value ? <span className="text-foreground">{field.value}</span> : "e.g. id_card.png"}
                         </div>
                     </FormControl>
-                     <Button type="button" variant="outline" size="icon" disabled={isAutoFilling || !!isProcessing} aria-label="Upload ID Card with voice">
+                     <Button type="button" variant="outline" size="icon" disabled={isAutofilling || !!isProcessing} aria-label="Upload ID Card with voice">
                       {isProcessing === "idCard" ? <Loader2 className="animate-spin" /> : <FileScan />}
                     </Button>
                   </div>
@@ -201,7 +191,7 @@ export function VoiceFormAssistant() {
             />
 
             <div className="flex justify-center pt-4">
-                 <Button type="submit" disabled={isAutoFilling || !!isProcessing}>
+                 <Button type="submit" disabled={isAutofilling || !!isProcessing}>
                     <Send className="mr-2 h-4 w-4" />
                     Submit Form
                 </Button>
