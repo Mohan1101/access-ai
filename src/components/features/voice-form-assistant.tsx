@@ -23,7 +23,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
-import { Mic, CalendarIcon, Loader2, Info, Send } from "lucide-react";
+import { Mic, CalendarIcon, Loader2, Info, Send, FileScan } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { voiceToTextFormAssistant } from "@/ai/flows/voice-to-text-form-assistant";
 import { useToast } from "@/hooks/use-toast";
@@ -35,7 +35,7 @@ const formSchema = z.object({
     required_error: "A date of birth is required.",
   }),
   email: z.string().email("Invalid email address."),
-  feedback: z.string().optional(),
+  idCard: z.string().optional(),
 });
 
 type FormData = z.infer<typeof formSchema>;
@@ -46,14 +46,14 @@ const mockVoiceInputs: Record<keyof Omit<FormData, 'dob'> | 'dob-string', { phra
     name: { phrase: "My name is Alex Doe", narration: "What is your name?" },
     'dob-string': { phrase: "I was born on July 4th, 1990", narration: "What is your date of birth?" },
     email: { phrase: "My email is alex.doe@email.com", narration: "What is your email address?" },
-    feedback: { phrase: "This accessibility feature is really cool and would be a great help!", narration: "Please provide your feedback." },
+    idCard: { phrase: "Here is my ID card.", narration: "Please provide your ID card." },
 };
 
 const formFields: { name: FieldName, label: string }[] = [
     { name: "name", label: "Name" },
     { name: "dob", label: "Date of Birth" },
     { name: "email", label: "Email" },
-    { name: "feedback", label: "Feedback" },
+    { name: "idCard", label: "ID Card" },
 ];
 
 export function VoiceFormAssistant() {
@@ -67,7 +67,7 @@ export function VoiceFormAssistant() {
     defaultValues: {
       name: "",
       email: "",
-      feedback: "",
+      idCard: "",
     },
   });
 
@@ -96,7 +96,10 @@ export function VoiceFormAssistant() {
           console.error("Invalid date parsed from AI:", result.fieldValue);
           form.setValue(fieldName, new Date());
         }
-      } else {
+      } else if(fieldName === 'idCard') {
+          form.setValue(fieldName, "id_card_front.png");
+      }
+      else {
         form.setValue(fieldName, result.fieldValue as any);
       }
       
@@ -131,16 +134,14 @@ export function VoiceFormAssistant() {
   };
   
   useEffect(() => {
-    startAutoFileWithDelay();
+    // A short delay to ensure the component is fully rendered and ready
+    const timer = setTimeout(() => {
+      startAutoFill();
+    }, 500);
+
+    return () => clearTimeout(timer);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-
-  const startAutoFileWithDelay = async () => {
-    // A short delay to ensure the component is fully rendered and ready
-    await new Promise(resolve => setTimeout(resolve, 500));
-    await startAutoFill();
-  }
-
 
   const onSubmit = () => {
     toast({
@@ -282,29 +283,28 @@ export function VoiceFormAssistant() {
             />
              <FormField
               control={form.control}
-              name="feedback"
+              name="idCard"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Feedback</FormLabel>
+                  <FormLabel>ID Card</FormLabel>
                   <div className="flex items-start gap-2">
                     <FormControl>
-                      <Textarea
-                        placeholder="Tell us what you think"
-                        {...field}
-                      />
+                        <div className="flex h-10 w-full items-center rounded-md border border-input bg-background px-3 py-2 text-sm text-muted-foreground">
+                        {field.value ? <span className="text-foreground">{field.value}</span> : "e.g. id_card.png"}
+                        </div>
                     </FormControl>
                      <Button
                       type="button"
                       variant="outline"
                       size="icon"
-                      onClick={() => handleListen("feedback", "Feedback")}
+                      onClick={() => handleListen("idCard", "ID Card")}
                       disabled={isAutoFilling || !!isProcessing}
-                      aria-label="Fill feedback with voice"
+                      aria-label="Upload ID Card with voice"
                     >
-                      {isProcessing === "feedback" ? (
+                      {isProcessing === "idCard" ? (
                         <Loader2 className="animate-spin" />
                       ) : (
-                        <Mic />
+                        <FileScan />
                       )}
                     </Button>
                   </div>
