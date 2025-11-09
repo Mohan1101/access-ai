@@ -87,10 +87,11 @@ export function VoiceFormAssistant() {
         setIsAutoFilling(false);
     };
 
-    const startTimeout = setTimeout(runSimulation, 500);
+    const startTimeout = setTimeout(runSimulation, 1000);
 
     return () => clearTimeout(startTimeout);
-  }, [form, playAudio]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const onSubmit = () => {
     toast({
