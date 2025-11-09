@@ -25,9 +25,9 @@ import {
 import { Calendar } from "@/components/ui/calendar";
 import {
   Tooltip,
-  TooltipContent,
   TooltipProvider,
   TooltipTrigger,
+  TooltipContent
 } from "@/components/ui/tooltip";
 import { Mic, CalendarIcon, Loader2, Info, Send } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -67,7 +67,7 @@ export function VoiceFormAssistant() {
   const [isAutoFilling, setIsAutoFilling] = useState(false);
   const [showSimulationTooltip, setShowSimulationTooltip] = useState(false);
   const { toast } = useToast();
-  const { playAudio } = useTextToSpeech();
+  const { playAudio, isPlaying } = useTextToSpeech();
   const fieldsFilled = useRef(new Set<FieldName>());
 
   const form = useForm<FormData>({
@@ -97,7 +97,14 @@ export function VoiceFormAssistant() {
       });
 
       if (fieldName === 'dob') {
-        form.setValue(fieldName, new Date(result.fieldValue));
+        const parsedDate = new Date(result.fieldValue);
+        if (!isNaN(parsedDate.getTime())) {
+          form.setValue(fieldName, parsedDate);
+        } else {
+          // Fallback for invalid date format
+          console.error("Invalid date parsed from AI:", result.fieldValue);
+          form.setValue(fieldName, new Date());
+        }
       } else {
         form.setValue(fieldName, result.fieldValue as any);
       }
@@ -136,19 +143,20 @@ export function VoiceFormAssistant() {
     setShowSimulationTooltip(false);
 
     for (const field of formFields) {
-        if (!form.formState.isSubmitting) {
+        if (!form.formState.isSubmitting && !isPlaying) {
             await handleListen(field.name, field.label);
         }
     }
     
     await playAudio("All fields are filled. Do you want to submit the form?", { immediate: true });
-    await new Promise(resolve => setTimeout(resolve, 2000));
+    await new Promise(resolve => setTimeout(resolve, 3000));
     await playAudio("Do you want to move to the next page?", { immediate: true });
     setIsAutoFilling(false);
   };
   
   useEffect(() => {
     startAutoFill();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const onSubmit = () => {
@@ -328,7 +336,7 @@ export function VoiceFormAssistant() {
               )}
             />
             <div className="flex justify-center pt-4">
-                 <Button type="submit" disabled={isAutoFilling}>
+                 <Button type="submit" disabled={isAutoFilling || !!isProcessing}>
                     <Send className="mr-2 h-4 w-4" />
                     Submit Form
                 </Button>
