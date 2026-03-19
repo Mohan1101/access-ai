@@ -5,53 +5,47 @@ This document provides a mechanical and technical overview of how the accessibil
 ---
 
 ## 1. Universal Voice-to-Text Form Assistant
-**Component:** `src/components/features/voice-form-assistant.tsx`
 
 ### Mechanical Workflow:
 1.  **Trigger:** The user interacts with a "Speaker" icon button adjacent to an input field.
-2.  **Audio Prompt:** The system invokes the `playAudio` function from the `useTextToSpeech` hook, reading a context-specific question (e.g., "What is your full name?").
-3.  **State Mutation:** Upon the button click, the component's `formData` state is immediately updated. The value for that specific field key is changed from a placeholder (`...`) to a predefined "demo" value.
-4.  **Visual Feedback:** The React component re-renders, reflecting the new value in the `readOnly` input field, simulating a successful Natural Language Understanding (NLU) mapping.
+2.  **Audio Prompt:** The system invokes a Text-to-Speech engine, reading a context-specific question (e.g., "What is your full name?").
+3.  **State Mutation:** Upon the button click, the application state is immediately updated. The value for that specific field is changed from a placeholder (`...`) to a predefined "demo" value.
+4.  **Visual Feedback:** The user interface re-renders, reflecting the new value in the input field, simulating a successful Natural Language Understanding (NLU) mapping.
 
 ---
 
 ## 2. On-Demand Content Simplifier
-**Component:** `src/components/features/content-simplifier.tsx`
-**AI Flow:** `src/ai/flows/content-simplifier.ts`
 
 ### Mechanical Workflow:
-1.  **Input:** A block of complex, jargon-heavy text is stored as a constant.
-2.  **AI Invocation:** When "Simplify Content" is clicked, a Server Action (`simplifyContent`) is called. 
-3.  **Processing:** The Genkit flow sends the text to the `gemini-1.5-flash` model with a system prompt defining the AI as a "simplification expert." The model rewrites the text to be clear and concise.
-4.  **Audio Integration:** Once the simplified text is returned, the system automatically triggers a two-part TTS sequence:
-    *   An announcement: "The content has been simplified."
-    *   A reading of the new, simplified text.
-5.  **Reversion:** The component maintains a `simplified` state object. If the user clicks "Revert," the state is cleared, and the UI returns to the original text.
+1.  **Input:** A block of complex, jargon-heavy text is provided as source material.
+2.  **AI Invocation:** When "Simplify Content" is triggered, a server-side AI flow is called. 
+3.  **Processing:** The flow sends the text to a generative model (Gemini 1.5 Flash) with instructions to rewrite the content for clarity and conciseness.
+4.  **Audio Integration:** Once the simplified text is returned, the system triggers a sequence:
+    *   An announcement confirms the simplification.
+    *   The new, simplified text is read aloud via Text-to-Speech.
+5.  **Reversion:** The system maintains the ability to clear the simplified state, returning the UI to the original text and providing audio feedback of the change.
 
 ---
 
 ## 3. Dynamic Page Visual Optimizer
-**Component:** `src/components/features/page-optimizer.tsx`
-**Styling:** `src/app/globals.css` (utilizing the `.optimized` class)
 
 ### Mechanical Workflow:
-1.  **Comparison View:** The UI presents a "Before" and "After" card side-by-side to demonstrate the impact.
-2.  **CSS Injection:** When "Analyze & Optimize" is clicked, a boolean state `isOptimized` is toggled.
-3.  **Conditional Class Mapping:** The "After" card uses the `cn` utility to conditionally apply the `.optimized` Tailwind utility class.
-4.  **Styling Specs:** The `.optimized` class applies the following CSS overrides:
-    *   **Typography:** Switches font-family to `Courier New, monospace` (simulating high-legibility/dyslexia-friendly fonts).
-    *   **Spacial Adjustments:** Increases `letter-spacing` (0.05em), `line-height` (1.8), and base `font-size`.
-5.  **Audio Confirmation:** A TTS message confirms the visual shift to the user.
+1.  **Comparison View:** The UI presents original and optimized views to demonstrate the impact of visual adjustments.
+2.  **CSS Injection:** When "Analyze & Optimize" is clicked, a global optimization state is toggled.
+3.  **Conditional Styling:** The application conditionally applies a specialized utility class to the content container.
+4.  **Styling Specs:** The optimization class applies the following CSS overrides:
+    *   **Typography:** Switches to high-legibility fonts (e.g., monospace or wide-set sans-serif).
+    *   **Spacial Adjustments:** Increases letter-spacing, line-height, and base font size to meet accessibility standards.
+5.  **Audio Confirmation:** A Text-to-Speech message confirms the visual transition to the user.
 
 ---
 
 ## 4. AI Narration & Contextual Guidance
-**Hook:** `src/hooks/use-text-to-speech.ts`
 
 ### Mechanical Workflow:
-1.  **Web Speech API:** The system wraps the native browser `window.speechSynthesis` API.
-2.  **Singleton Queue Manager:** To prevent overlapping audio (common in web accessibility), a global `utteranceQueue` is maintained.
-3.  **Immediate vs. Queued:**
-    *   **Immediate:** Cancels all current speech and starts the new prompt instantly (used for primary page transitions).
-    *   **Queued:** Adds the prompt to the end of the line (used for sequential form filling).
-4.  **Lifecycle Management:** The hook includes a `useEffect` cleanup that calls `window.speechSynthesis.cancel()` on unmount, ensuring that audio stops immediately when a user navigates away from a page.
+1.  **Engine:** The system utilizes native browser speech synthesis APIs for narration.
+2.  **Queue Management:** To prevent overlapping audio, a global queue manager sequences spoken prompts.
+3.  **Priority Handling:**
+    *   **Immediate:** Cancels all current speech to provide instant feedback for high-priority actions (like page entry).
+    *   **Queued:** Adds prompts to the end of the sequence for progressive tasks (like step-by-step form filling).
+4.  **Lifecycle Management:** The system ensures that all active speech is cancelled when the user navigates away from the current context to prevent "ghost" audio.
